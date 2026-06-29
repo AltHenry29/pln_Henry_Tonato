@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PLN con NLTK</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f4fb;
+      color: #1b2a41;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+      padding: 24px;
+    }
+
+    h1 {
+      margin-top: 0;
+      text-align: center;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 160px;
+      font-size: 16px;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      resize: vertical;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    .output {
+      margin-top: 24px;
+      padding: 18px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      min-height: 120px;
+    }
+
+    .output h2 {
+      margin-top: 0;
+      font-size: 18px;
+    }
+
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Procesamiento de Lenguaje Natural (PLN)</h1>
+    <p>Escribe un texto en el cuadro y elige una opción:</p>
+    <textarea id="textoInput" placeholder="Escribe aquí el texto que quieres procesar..."></textarea>
+
+    <div class="buttons">
+      <button type="button" onclick="procesar('tokenizar')">Tokenizar</button>
+      <button type="button" onclick="procesar('normalizar')">Normalizar</button>
+      <button type="button" onclick="procesar('lematizar')">Lematizar</button>
+      <button type="button" onclick="procesar('stemming')">Stemming</button>
+    </div>
+
+    <div class="output">
+      <h2 id="outputTitle">Resultado</h2>
+      <pre id="resultado">Usa uno de los botones para ver el resultado.</pre>
+    </div>
+  </div>
+
+  <script>
+    const baseUrl = window.location.origin === 'null' ? 'http://127.0.0.1:8000' : window.location.origin;
+
+    async function procesar(action) {
+      const texto = document.getElementById('textoInput').value.trim();
+      const resultado = document.getElementById('resultado');
+      const outputTitle = document.getElementById('outputTitle');
+
+      if (!texto) {
+        resultado.textContent = 'Por favor, ingresa un texto antes de seleccionar una opción.';
+        outputTitle.textContent = 'Resultado';
+        return;
+      }
+
+      try {
+        const response = await fetch(`${baseUrl}/process`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ action, text: texto })
+        });
+
+        if (!response.ok) {
+          throw new Error('Error al procesar el texto');
+        }
+
+        const data = await response.json();
+        outputTitle.textContent = `Resultado: ${data.action}`;
+
+        const resultadoTexto = Array.isArray(data.result)
+          ? data.result.join(', ')
+          : JSON.stringify(data.result);
+
+        resultado.textContent = resultadoTexto;
+      } catch (error) {
+        resultado.textContent = 'Ocurrió un error al procesar el texto.';
+        outputTitle.textContent = 'Error';
+      }
+    }
+  </script>
+</body>
+</html>
